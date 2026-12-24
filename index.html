@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>池州十一中 · 三维校园游览</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1018; font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif; color: #eaf1f8; }
+  #c { display: block; width: 100vw; height: 100vh; outline: none; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #titleBox { position: absolute; left: 22px; top: 18px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  #titleBox h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 1px; }
+  #titleBox .sub { margin-top: 4px; font-size: 13px; color: #cfe0f2; opacity: .92; }
+  #titleBox .sub b { color: #ffd479; font-weight: 600; }
+  #flyTag { margin-left: 10px; padding: 1px 10px; border-radius: 999px; background: rgba(74,168,255,.3); border: 1px solid rgba(120,190,255,.7); color: #bcdcff; font-size: 12px; }
+  #flyTag:empty { display: none; }
+  #help { position: absolute; left: 22px; bottom: 18px; font-size: 12.5px; line-height: 1.85; color: #dbe7f3; background: rgba(10,16,26,.5); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 9px 13px; backdrop-filter: blur(6px); }
+  #help kbd { display: inline-block; min-width: 16px; text-align: center; padding: 1px 5px; margin: 0 1px; border-radius: 4px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); font-family: inherit; font-size: 11.5px; color: #fff; }
+  #prompt { position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,18,28,.78); border: 1px solid rgba(255,212,121,.65); color: #fff; font-size: 16px; letter-spacing: .5px; box-shadow: 0 6px 24px rgba(0,0,0,.45); opacity: 0; transition: opacity .18s; white-space: nowrap; }
+  #prompt.show { opacity: 1; }
+  #prompt kbd { display: inline-block; padding: 1px 9px; margin: 0 4px; border-radius: 6px; background: #ffd479; color: #1b2230; font-weight: 700; font-family: inherit; }
+  #mapBox { position: absolute; right: 20px; top: 18px; padding: 8px; border-radius: 14px; background: rgba(10,16,26,.55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px); }
+  #mapBox .cap { font-size: 12px; color: #cfe0f2; margin: 2px 4px 6px; display: flex; justify-content: space-between; gap: 10px; }
+  #mapBox .cap span:last-child { color: #ffd479; }
+  #map { display: block; border-radius: 8px; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 4px rgba(0,0,0,.6); opacity: .6; }
+  #fade { position: fixed; inset: 0; background: #05080d; opacity: 0; pointer-events: none; transition: opacity .32s ease; z-index: 20; }
+
+  /* ---------- overlay ---------- */
+  #overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 35%, rgba(24,40,66,.94), rgba(6,10,17,.97) 70%); cursor: pointer; }
+  #overlay.hidden { display: none; }
+  .panel { width: min(680px, 88vw); text-align: center; }
+  .panel .badge { display: inline-block; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(255,212,121,.5); color: #ffd479; font-size: 12.5px; letter-spacing: 2px; margin-bottom: 16px; }
+  .panel h1 { margin: 0 0 8px; font-size: clamp(26px, 4.6vw, 42px); letter-spacing: 3px; font-weight: 700; }
+  .panel h1 em { font-style: normal; color: #7fb6ff; }
+  .panel .lead { color: #b9cbde; font-size: 14.5px; margin: 0 0 26px; letter-spacing: .5px; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 auto 28px; max-width: 560px; }
+  .key { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 11px 8px; font-size: 13px; color: #dbe7f3; }
+  .key b { display: block; font-size: 15px; color: #fff; margin-bottom: 3px; letter-spacing: 1px; }
+  .cta { display: inline-block; padding: 13px 46px; border-radius: 999px; background: linear-gradient(90deg, #2f81f7, #4aa8ff); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 3px; box-shadow: 0 10px 30px rgba(47,129,247,.4); }
+  .panel .hint { margin-top: 16px; font-size: 12.5px; color: #8ea3b8; }
+  #loadWrap { max-width: 520px; margin: 0 auto; }
+  #loadWrap h1 { margin-bottom: 10px; }
+  #loadBar { height: 12px; border-radius: 8px; background: rgba(255,255,255,.1); overflow: hidden; margin: 22px 0 12px; }
+  #loadBar i { display: block; height: 100%; width: 0%; border-radius: 8px; background: linear-gradient(90deg, #2f81f7, #3ddc84); transition: width .2s; }
+  #loadMsg { font-size: 13.5px; color: #b9cbde; min-height: 20px; }
+  #err { margin-top: 16px; color: #ff9a9a; font-size: 13px; white-space: pre-wrap; }
+
+  /* ---------- touch controls ---------- */
+  .touchOnly { display: none; }
+  body.touch .desktopOnly { display: none; }
+  body.touch .touchOnly { display: grid; }
+  body.touch .desktopHint { display: none; }
+  .touchHint { display: none; }
+  body.touch .touchHint { display: block; }
+  body.touch #help, body.touch #cross { display: none; }
+  body.touch #titleBox h1 { font-size: 15px; letter-spacing: .5px; }
+  body.touch #titleBox .sub { font-size: 11px; }
+  body.touch #titleBox { left: 14px; top: 12px; }
+  body.touch #mapBox { transform: scale(.72); transform-origin: top right; right: 10px; top: 10px; }
+  body.touch #prompt { bottom: 31%; font-size: 14px; padding: 8px 16px; }
+  #touchUI { display: none; position: fixed; inset: 0; z-index: 8; pointer-events: none; }
+  body.touch #touchUI { display: block; }
+  #joy { position: absolute; left: 20px; bottom: 20px; width: 128px; height: 128px; border-radius: 50%; background: rgba(10,16,26,.32); border: 1.5px solid rgba(255,255,255,.3); pointer-events: auto; touch-action: none; }
+  #joy::before { content: "移动"; position: absolute; left: 50%; top: 7px; transform: translateX(-50%); font-size: 10px; color: rgba(255,255,255,.5); letter-spacing: 2px; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,.4); border: 1.5px solid rgba(255,255,255,.65); box-shadow: 0 3px 12px rgba(0,0,0,.4); pointer-events: none; }
+  .tbtn { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(12,20,32,.5); border: 1.5px solid rgba(255,255,255,.36); color: #eaf1f8; font-size: 15px; font-weight: 600; letter-spacing: 1px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(4px); }
+  .tbtn.on { background: rgba(74,168,255,.6); border-color: #bcdcff; color: #fff; }
+  #btnJump { right: 20px; bottom: 22px; width: 70px; height: 70px; font-size: 17px; }
+  #btnBoost { right: 100px; bottom: 20px; width: 62px; height: 62px; font-size: 14px; }
+  #btnFly { right: 100px; bottom: 94px; width: 64px; height: 64px; font-size: 14px; background: rgba(47,129,247,.42); border-color: rgba(140,195,255,.75); }
+  body.flying #btnFly { background: rgba(255,196,92,.45); border-color: rgba(255,212,121,.85); color: #fff; }
+  #btnE { right: 24px; bottom: 104px; width: 58px; height: 58px; font-size: 14px; background: rgba(255,196,92,.22); border-color: rgba(255,212,121,.65); color: #ffd479; }
+  #btnUp, #btnDown { right: 180px; width: 54px; height: 54px; font-size: 14px; display: none; }
+  #btnUp { bottom: 92px; }
+  #btnDown { bottom: 28px; }
+  body.flying #btnUp, body.flying #btnDown { display: flex; }
+  body.room #btnFly, body.room #btnUp, body.room #btnDown { display: none !important; }
+  @media (max-height: 470px) {
+    .panel .badge { margin-bottom: 8px; padding: 2px 12px; font-size: 11px; }
+    .panel h1 { font-size: clamp(20px, 7vh, 34px); margin-bottom: 4px; }
+    .panel .lead { font-size: 12px; margin-bottom: 12px; }
+    .keys { gap: 6px; margin-bottom: 12px; max-width: 620px; }
+    .key { padding: 6px 6px; font-size: 11px; border-radius: 9px; }
+    .key b { font-size: 13px; margin-bottom: 1px; }
+    .cta { padding: 9px 36px; font-size: 15px; }
+    .panel .hint { margin-top: 8px; font-size: 11px; }
+    #loadWrap #loadBar { margin: 12px 0 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="hud">
+  <div id="titleBox">
+    <h1>池州十一中 · 三维校园</h1>
+    <div class="sub">当前场景：<b id="sceneName">校园外景</b><span id="flyTag"></span></div>
+  </div>
+  <div id="help">
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 &nbsp;·&nbsp; <kbd>鼠标</kbd> 环视 &nbsp;·&nbsp; <kbd>Shift</kbd> 奔跑 / 加速<br>
+    <kbd>空格</kbd> 跳跃 / 上升 &nbsp;·&nbsp; <kbd>F</kbd> 起飞 / 落地 &nbsp;·&nbsp; <kbd>C</kbd> 下降 &nbsp;·&nbsp; <kbd>E</kbd> 进出 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停
+  </div>
+  <div id="prompt"></div>
+  <div id="cross"></div>
+  <div id="mapBox">
+    <div class="cap"><span>校园地图</span><span id="mapDist"></span></div>
+    <canvas id="map" width="196" height="170"></canvas>
+  </div>
+</div>
+
+<div id="touchUI">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div class="tbtn" id="btnFly">起飞</div>
+  <div class="tbtn" id="btnJump">跳</div>
+  <div class="tbtn" id="btnBoost">加速</div>
+  <div class="tbtn" id="btnE">互动</div>
+  <div class="tbtn" id="btnUp">升</div>
+  <div class="tbtn" id="btnDown">降</div>
+</div>
+
+<div id="fade"></div>
+
+<div id="overlay">
+  <div class="panel" id="loadPanel">
+    <div class="badge">池州市第十一中学</div>
+    <h1>三维校园 · 加载中</h1>
+    <div id="loadWrap">
+      <div id="loadBar"><i></i></div>
+      <div id="loadMsg">正在准备…</div>
+    </div>
+    <div id="err"></div>
+  </div>
+  <div class="panel" id="startPanel" style="display:none">
+    <div class="badge">池州市第十一中学</div>
+    <h1>三维校园 <em>自由游览</em></h1>
+    <p class="lead" id="startLead">从校门口出发，操控人物走进校园，到南楼中轴的入口进入「初中 4 班」教室。</p>
+    <div class="keys desktopOnly">
+      <div class="key"><b>W A S D</b>移动</div>
+      <div class="key"><b>鼠标</b>环视</div>
+      <div class="key"><b>Shift</b>奔跑 / 加速</div>
+      <div class="key"><b>空格</b>跳跃 / 上升</div>
+      <div class="key"><b>F 起飞 · C 下降</b>飞行模式</div>
+      <div class="key"><b>E</b>进入 / 离开教室</div>
+    </div>
+    <div class="keys touchOnly">
+      <div class="key"><b>左下摇杆</b>移动</div>
+      <div class="key"><b>拖动画面</b>环视</div>
+      <div class="key"><b>加速</b>冲刺飞行</div>
+      <div class="key"><b>跳</b>跳跃</div>
+      <div class="key"><b>起飞 / 降落</b>飞行模式</div>
+      <div class="key"><b>互动</b>进出教室</div>
+    </div>
+    <div class="cta" id="cta">点击开始游览</div>
+    <div class="hint desktopHint">点击后鼠标将被锁定用于环视，按 Esc 可随时释放</div>
+    <div class="hint touchHint">左下摇杆移动，拖动画面环视；校园里点「起飞」即可上天入地</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three.module.js",
+    "three-mesh-bvh": "./lib/three-mesh-bvh.module.js"
+  }
+}
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
