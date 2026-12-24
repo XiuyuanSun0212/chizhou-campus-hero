@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>池州十一中 · 三维校园游览</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1018; font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif; color: #eaf1f8; }
+  #c { display: block; width: 100vw; height: 100vh; outline: none; touch-action: none; background: #0b1018; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #titleBox { position: absolute; left: 22px; top: 18px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  #titleBox h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 1px; }
+  #titleBox .sub { margin-top: 4px; font-size: 13px; color: #cfe0f2; opacity: .92; }
+  #titleBox .sub b { color: #ffd479; font-weight: 600; }
+  #flyTag { margin-left: 10px; padding: 1px 10px; border-radius: 999px; background: rgba(74,168,255,.3); border: 1px solid rgba(120,190,255,.7); color: #bcdcff; font-size: 12px; }
+  #flyTag:empty { display: none; }
+  #help { position: absolute; left: 22px; bottom: 18px; font-size: 12.5px; line-height: 1.85; color: #dbe7f3; background: rgba(10,16,26,.5); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 9px 13px; backdrop-filter: blur(6px); }
+  #help kbd { display: inline-block; min-width: 16px; text-align: center; padding: 1px 5px; margin: 0 1px; border-radius: 4px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); font-family: inherit; font-size: 11.5px; color: #fff; }
+  #prompt { position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px; background: rgba(12,18,28,.78); border: 1px solid rgba(255,212,121,.65); color: #fff; font-size: 16px; letter-spacing: .5px; box-shadow: 0 6px 24px rgba(0,0,0,.45); opacity: 0; transition: opacity .18s; white-space: nowrap; }
+  #prompt.show { opacity: 1; }
+  #prompt kbd { display: inline-block; padding: 1px 9px; margin: 0 4px; border-radius: 6px; background: #ffd479; color: #1b2230; font-weight: 700; font-family: inherit; }
+  #mapBox { position: absolute; right: 20px; top: 18px; padding: 8px 12px; border-radius: 14px; background: rgba(10,16,26,.55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px); }
+  #mapBox .cap { font-size: 12px; color: #cfe0f2; margin: 2px 4px; display: flex; gap: 12px; align-items: center; }
+  #mapBox .cap span:last-child { color: #ffd479; font-size: 13px; font-weight: 600; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 4px rgba(0,0,0,.6); opacity: .6; }
+  #fade { position: fixed; inset: 0; background: #05080d; opacity: 0; pointer-events: none; transition: opacity .32s ease; z-index: 20; }
+
+  /* ---------- overlay ---------- */
+  #overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 35%, rgba(24,40,66,.94), rgba(6,10,17,.97) 70%); cursor: pointer; }
+  #overlay.hidden { display: none; }
+  .panel { width: min(680px, 88vw); text-align: center; }
+  .panel .badge { display: inline-block; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(255,212,121,.5); color: #ffd479; font-size: 12.5px; letter-spacing: 2px; margin-bottom: 16px; }
+  .panel h1 { margin: 0 0 8px; font-size: clamp(26px, 4.6vw, 42px); letter-spacing: 3px; font-weight: 700; }
+  .panel h1 em { font-style: normal; color: #7fb6ff; }
+  .panel .lead { color: #b9cbde; font-size: 14.5px; margin: 0 0 26px; letter-spacing: .5px; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 auto 28px; max-width: 560px; }
+  .key { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 11px 8px; font-size: 13px; color: #dbe7f3; }
+  .key b { display: block; font-size: 15px; color: #fff; margin-bottom: 3px; letter-spacing: 1px; }
+  .cta { display: inline-block; padding: 13px 46px; border-radius: 999px; background: linear-gradient(90deg, #2f81f7, #4aa8ff); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 3px; box-shadow: 0 10px 30px rgba(47,129,247,.4); }
+  .panel .hint { margin-top: 16px; font-size: 12.5px; color: #8ea3b8; }
+  #loadWrap { max-width: 520px; margin: 0 auto; }
+  #loadWrap h1 { margin-bottom: 10px; }
+  #loadBar { height: 12px; border-radius: 8px; background: rgba(255,255,255,.1); overflow: hidden; margin: 22px 0 12px; }
+  #loadBar i { display: block; height: 100%; width: 0%; border-radius: 8px; background: linear-gradient(90deg, #2f81f7, #3ddc84); transition: width .2s; }
+  #loadMsg { font-size: 13.5px; color: #b9cbde; min-height: 20px; }
+  #err { margin-top: 16px; color: #ff9a9a; font-size: 13px; white-space: pre-wrap; }
+
+  /* ---------- touch controls ---------- */
+  .touchOnly { display: none; }
+  body.touch .desktopOnly { display: none; }
+  body.touch .touchOnly { display: grid; }
+  body.touch .desktopHint { display: none; }
+  .touchHint { display: none; }
+  body.touch .touchHint { display: block; }
+  body.touch #help, body.touch #cross { display: none; }
+  body.touch #titleBox h1 { font-size: 15px; letter-spacing: .5px; }
+  body.touch #titleBox .sub { font-size: 11px; }
+  body.touch #titleBox { left: 14px; top: 12px; }
+  body.touch #mapBox { transform: scale(.78); transform-origin: top right; right: 10px; top: 10px; }
+  body.touch #prompt { bottom: 31%; font-size: 14px; padding: 8px 16px; }
+  #touchUI { display: none; position: fixed; inset: 0; z-index: 8; pointer-events: none; }
+  body.touch #touchUI { display: block; }
+  #joy { position: absolute; left: 20px; bottom: 20px; width: 128px; height: 128px; border-radius: 50%; background: rgba(10,16,26,.32); border: 1.5px solid rgba(255,255,255,.3); pointer-events: auto; touch-action: none; }
+  #joy::before { content: "移动"; position: absolute; left: 50%; top: 7px; transform: translateX(-50%); font-size: 10px; color: rgba(255,255,255,.5); letter-spacing: 2px; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,.4); border: 1.5px solid rgba(255,255,255,.65); box-shadow: 0 3px 12px rgba(0,0,0,.4); pointer-events: none; }
+  .tbtn { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(12,20,32,.5); border: 1.5px solid rgba(255,255,255,.36); color: #eaf1f8; font-size: 15px; font-weight: 600; letter-spacing: 1px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(4px); }
+  .tbtn.on { background: rgba(74,168,255,.6); border-color: #bcdcff; color: #fff; }
+  #btnJump { right: 20px; bottom: 22px; width: 70px; height: 70px; font-size: 17px; }
+  #btnBoost { right: 100px; bottom: 20px; width: 62px; height: 62px; font-size: 14px; }
+  #btnFly { right: 100px; bottom: 94px; width: 64px; height: 64px; font-size: 14px; background: rgba(47,129,247,.42); border-color: rgba(140,195,255,.75); }
+  body.flying #btnFly { background: rgba(255,196,92,.45); border-color: rgba(255,212,121,.85); color: #fff; }
+  #btnE { right: 24px; bottom: 104px; width: 58px; height: 58px; font-size: 14px; background: rgba(255,196,92,.22); border-color: rgba(255,212,121,.65); color: #ffd479; }
+  #btnUp, #btnDown { right: 180px; width: 54px; height: 54px; font-size: 14px; display: none; }
+  #btnUp { bottom: 92px; }
+  #btnDown { bottom: 28px; }
+  body.flying #btnUp, body.flying #btnDown { display: flex; }
+  body.room #btnFly, body.room #btnUp, body.room #btnDown { display: none !important; }
+  @media (max-height: 470px) {
+    .panel .badge { margin-bottom: 8px; padding: 2px 12px; font-size: 11px; }
+    .panel h1 { font-size: clamp(20px, 7vh, 34px); margin-bottom: 4px; }
+    .panel .lead { font-size: 12px; margin-bottom: 12px; }
+    .keys { gap: 6px; margin-bottom: 12px; max-width: 620px; }
+    .key { padding: 6px 6px; font-size: 11px; border-radius: 9px; }
+    .key b { font-size: 13px; margin-bottom: 1px; }
+    .cta { padding: 9px 36px; font-size: 15px; }
+    .panel .hint { margin-top: 8px; font-size: 11px; }
+    #loadWrap #loadBar { margin: 12px 0 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="hud">
+  <div id="titleBox">
+    <h1>池州十一中 · 三维校园</h1>
+    <div class="sub">当前场景：<b id="sceneName">校园外景</b><span id="flyTag"></span></div>
+  </div>
+  <div id="help">
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 &nbsp;·&nbsp; <kbd>鼠标</kbd> 环视 &nbsp;·&nbsp; <kbd>Shift</kbd> 奔跑 / 加速<br>
+    <kbd>空格</kbd> 跳跃 / 上升 &nbsp;·&nbsp; <kbd>F</kbd> 起飞 / 落地 &nbsp;·&nbsp; <kbd>C</kbd> 下降 &nbsp;·&nbsp; <kbd>E</kbd> 进出 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停
+  </div>
+  <div id="prompt"></div>
+  <div id="cross"></div>
+  <div id="mapBox">
+    <div class="cap"><span>校园地图</span><span id="mapDist">距 4 班入口 99 m</span></div>
+  </div>
+</div>
+
+<div id="touchUI">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div class="tbtn" id="btnFly">起飞</div>
+  <div class="tbtn" id="btnJump">跳</div>
+  <div class="tbtn" id="btnBoost">加速</div>
+  <div class="tbtn" id="btnE">互动</div>
+  <div class="tbtn" id="btnUp">升</div>
+  <div class="tbtn" id="btnDown">降</div>
+</div>
+
+<div id="fade"></div>
+
+<div id="overlay">
+  <div class="panel" id="loadPanel">
+    <div class="badge">池州市第十一中学</div>
+    <h1>三维校园 · 加载中</h1>
+    <div id="loadWrap">
+      <div id="loadBar"><i id="loadFill"></i></div>
+      <div id="loadMsg">正在准备…</div>
+    </div>
+    <div id="err"></div>
+  </div>
+  <div class="panel" id="startPanel" style="display:none">
+    <div class="badge">池州市第十一中学</div>
+    <h1 id="startTitle">三维校园 <em>自由游览</em></h1>
+    <p class="lead" id="startLead">从校门口出发，操控人物走进校园，到南楼中轴的入口进入「初中 4 班」教室。</p>
+    <div class="keys desktopOnly">
+      <div class="key"><b>W A S D</b>移动</div>
+      <div class="key"><b>鼠标</b>环视</div>
+      <div class="key"><b>Shift</b>奔跑 / 加速</div>
+      <div class="key"><b>空格</b>跳跃 / 上升</div>
+      <div class="key"><b>F 起飞 · C 下降</b>飞行模式</div>
+      <div class="key"><b>E</b>进入 / 离开教室</div>
+    </div>
+    <div class="keys touchOnly">
+      <div class="key"><b>左下摇杆</b>移动</div>
+      <div class="key"><b>拖动画面</b>环视</div>
+      <div class="key"><b>加速</b>冲刺飞行</div>
+      <div class="key"><b>跳</b>跳跃</div>
+      <div class="key"><b>起飞 / 降落</b>飞行模式</div>
+      <div class="key"><b>互动</b>进出教室</div>
+    </div>
+    <div class="cta" id="cta">点击开始游览</div>
+    <div class="hint desktopHint">点击后鼠标将被锁定用于环视，按 Esc 可随时释放</div>
+    <div class="hint touchHint">左下摇杆移动，拖动画面环视；校园里点「起飞」即可上天入地</div>
+  </div>
+</div>
+
+<script src="Build/WebGL.loader.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById('c');
+  var overlay = document.getElementById('overlay');
+  var loadPanel = document.getElementById('loadPanel');
+  var startPanel = document.getElementById('startPanel');
+  var loadFill = document.getElementById('loadFill');
+  var loadMsg = document.getElementById('loadMsg');
+  var errEl = document.getElementById('err');
+  var cta = document.getElementById('cta');
+  var startTitle = document.getElementById('startTitle');
+  var startLead = document.getElementById('startLead');
+
+  var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches);
+  if (isTouch) document.body.classList.add('touch');
+
+  var instance = null;
+  var ready = false;
+  var started = false;
+  var paused = false;
+
+  function send(method, val) {
+    if (!instance) return;
+    try { instance.SendMessage('Player', method, String(val)); } catch (e) { /* not ready yet */ }
+  }
+
+  function setPaused(p) {
+    paused = p;
+    if (p) {
+      overlay.classList.remove('hidden');
+      loadPanel.style.display = 'none';
+      startPanel.style.display = '';
+      startTitle.innerHTML = '已暂停 <em>继续游览</em>';
+      startLead.textContent = '点击任意位置继续，按 Esc 可再次释放鼠标。';
+      cta.textContent = '点击继续游览';
+      send('OnLock', '0');
+    } else {
+      overlay.classList.add('hidden');
+      send('OnLock', isTouch ? '0' : '1');
+    }
+  }
+
+  function startGame() {
+    if (!ready) return;
+    if (!started) {
+      started = true;
+      send('OnStart', '1');
+      send('OnTouch', isTouch ? '1' : '0');
+    }
+    if (isTouch) {
+      overlay.classList.add('hidden');
+      send('OnLock', '0');
+      return;
+    }
+    // desktop: request pointer lock; if it fails, still hide the overlay
+    overlay.classList.add('hidden');
+    send('OnLock', '1');
+    if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+      try { canvas.requestPointerLock(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  overlay.addEventListener('click', function () { if (ready) startGame(); });
+
+  var hadLock = false;
+  document.addEventListener('pointerlockchange', function () {
+    if (isTouch) return;
+    var locked = document.pointerLockElement === canvas;
+    if (locked) {
+      hadLock = true;
+      send('OnLock', '1');
+      if (paused) setPaused(false);
+    } else {
+      send('OnLock', '0');
+      if (hadLock && started && ready && !paused) setPaused(true);
+      hadLock = false;
+    }
+  });
+  document.addEventListener('pointerlockerror', function () { send('OnLock', '0'); });
+
+  // ---------- touch controls
+  var joy = document.getElementById('joy');
+  var knob = document.getElementById('joyKnob');
+  var joyId = null;
+  function joyMove(e) {
+    var r = joy.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = (e.clientX - cx) / (r.width * 0.42);
+    var dy = (e.clientY - cy) / (r.height * 0.42);
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    var max = r.width * 0.32;
+    knob.style.transform = 'translate(' + (dx * max) + 'px,' + (dy * max) + 'px)';
+    send('OnMove', dx.toFixed(3) + ',' + (-dy).toFixed(3));
+  }
+  function joyEnd(e) {
+    if (joyId === null || (e && e.pointerId !== undefined && e.pointerId !== joyId)) return;
+    joyId = null;
+    knob.style.transform = '';
+    send('OnMove', '0,0');
+  }
+  if (joy) {
+    joy.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      joyId = e.pointerId;
+      try { joy.setPointerCapture(joyId); } catch (er) { /* ignore */ }
+      joyMove(e);
+    });
+    joy.addEventListener('pointermove', function (e) { if (e.pointerId === joyId) { e.preventDefault(); joyMove(e); } });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { joy.addEventListener(ev, joyEnd); });
+  }
+
+  function holdBtn(id, downName, upName) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var pid = null;
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      pid = e.pointerId;
+      el.classList.add('on');
+      try { el.setPointerCapture(pid); } catch (er) { /* ignore */ }
+      send('OnBtnDown', downName);
+    });
+    var up = function (e) {
+      if (pid === null || (e && e.pointerId !== undefined && e.pointerId !== pid)) return;
+      pid = null; el.classList.remove('on');
+      if (upName) send('OnBtnUp', upName);
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { el.addEventListener(ev, up); });
+  }
+  function tapBtn(id, name) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.add('on');
+      setTimeout(function () { el.classList.remove('on'); }, 160);
+      send('OnBtnDown', name);
+    });
+  }
+  holdBtn('btnJump', 'jump', null);
+  holdBtn('btnBoost', 'boost', 'boost');
+  holdBtn('btnUp', 'up', 'up');
+  holdBtn('btnDown', 'down', 'down');
+  tapBtn('btnFly', 'fly');
+  tapBtn('btnE', 'interact');
+
+  // drag on canvas (touch) -> look
+  var lookId = null, lookX = 0, lookY = 0;
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'touch' || !ready || !started || lookId !== null) return;
+    lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY;
+    try { canvas.setPointerCapture(lookId); } catch (er) { /* ignore */ }
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== lookId) return;
+    var dx = e.clientX - lookX, dy = e.clientY - lookY;
+    lookX = e.clientX; lookY = e.clientY;
+    if (Math.abs(dx) + Math.abs(dy) > 0.01) send('OnLook', dx.toFixed(2) + ',' + dy.toFixed(2));
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
+    canvas.addEventListener(ev, function (e) { if (e.pointerId === lookId) lookId = null; });
+  });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------- desktop keyboard / mouse -> Unity (via SendMessage, no InputSystem focus dependency)
+  var kd = { w: 0, a: 0, s: 0, d: 0, up: 0, down: 0, boost: 0 };
+  function pushMove() {
+    send('OnMove', ((kd.d ? 1 : 0) - (kd.a ? 1 : 0)) + ',' + ((kd.w ? 1 : 0) - (kd.s ? 1 : 0)));
+  }
+  function releaseAll() {
+    kd.w = kd.a = kd.s = kd.d = kd.up = kd.down = kd.boost = 0;
+    send('OnMove', '0,0'); send('OnBtnUp', 'boost'); send('OnBtnUp', 'up'); send('OnBtnUp', 'down');
+  }
+  window.addEventListener('keydown', function (e) {
+    if (!ready || !started || isTouch) return;
+    if (e.code === 'Escape') return;
+    var mv = false;
+    if (!e.repeat) {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') { kd.w = 1; mv = true; }
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown') { kd.s = 1; mv = true; }
+      else if (e.code === 'KeyA' || e.code === 'ArrowLeft') { kd.a = 1; mv = true; }
+      else if (e.code === 'KeyD' || e.code === 'ArrowRight') { kd.d = 1; mv = true; }
+      else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { kd.boost = 1; send('OnBtnDown', 'boost'); }
+      else if (e.code === 'Space') { kd.up = 1; send('OnBtnDown', 'jump'); send('OnBtnDown', 'up'); }
+      else if (e.code === 'KeyC') { kd.down = 1; send('OnBtnDown', 'down'); }
+      else if (e.code === 'KeyF') { send('OnBtnDown', 'fly'); }
+      else if (e.code === 'KeyE') { send('OnBtnDown', 'interact'); }
+    }
+    if (mv) pushMove();
+    if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) {
+    if (isTouch) return;
+    var mv = false;
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') { kd.w = 0; mv = true; }
+    else if (e.code === 'KeyS' || e.code === 'ArrowDown') { kd.s = 0; mv = true; }
+    else if (e.code === 'KeyA' || e.code === 'ArrowLeft') { kd.a = 0; mv = true; }
+    else if (e.code === 'KeyD' || e.code === 'ArrowRight') { kd.d = 0; mv = true; }
+    else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { kd.boost = 0; send('OnBtnUp', 'boost'); }
+    else if (e.code === 'Space') { kd.up = 0; send('OnBtnUp', 'up'); }
+    else if (e.code === 'KeyC') { kd.down = 0; send('OnBtnUp', 'down'); }
+    if (mv) pushMove();
+  });
+  window.addEventListener('blur', releaseAll);
+  document.addEventListener('mousemove', function (e) {
+    if (isTouch || !ready || !started || paused) return;
+    if (document.pointerLockElement !== canvas) return;
+    var dx = e.movementX || 0, dy = e.movementY || 0;
+    if (dx !== 0 || dy !== 0) send('OnLook', (dx * 0.52).toFixed(2) + ',' + (dy * 0.52).toFixed(2));
+  });
+
+  // ---------- boot Unity
+  var buildUrl = 'Build';
+  var config = {
+    dataUrl: buildUrl + '/WebGL.data.unityweb',
+    frameworkUrl: buildUrl + '/WebGL.framework.js.unityweb',
+    codeUrl: buildUrl + '/WebGL.wasm.unityweb',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: 'Chizhou',
+    productName: '池州十一中 · 三维校园',
+    productVersion: '1.0.0',
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+  };
+
+  var script = document.createElement('script');
+  script.src = buildUrl + '/WebGL.loader.js';
+  script.onload = function () {
+    if (typeof createUnityInstance !== 'function') {
+      errEl.textContent = '加载器未就绪：未找到 createUnityInstance';
+      return;
+    }
+    createUnityInstance(canvas, config, function (progress) {
+      var p = Math.round(progress * 100);
+      loadFill.style.width = p + '%';
+      loadMsg.textContent = p < 100 ? ('正在加载 ' + p + '%') : '即将进入校园…';
+    }).then(function (u) {
+      instance = u;
+      window.__unity = u;
+      ready = true;
+      loadPanel.style.display = 'none';
+      startPanel.style.display = '';
+      if (isTouch) { startLead.textContent = '从校门口出发，操控人物走进校园；点右下角「互动」进出「初中 4 班」教室。'; }
+    }).catch(function (msg) {
+      errEl.textContent = '加载失败：' + msg;
+    });
+  };
+  script.onerror = function () { errEl.textContent = '无法加载 WebGL 运行脚本 ' + script.src; };
+  document.body.appendChild(script);
+})();
+</script>
+</body>
+</html>

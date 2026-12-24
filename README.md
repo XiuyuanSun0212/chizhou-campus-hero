@@ -4,6 +4,15 @@
 
 在线访问：https://xiuyuansun0212.github.io/chizhou-campus-hero/
 
+Unity 6 + URP 高画质版（WebGL）：https://xiuyuansun0212.github.io/chizhou-campus-hero/unity/
+
+## Unity 6 高画质版（`unity/`）
+
+同一校园模型改用 Unity 6 LTS (6000.7.1f1) + URP 构建为 WebGL，带实时阴影、后处理、角色骨骼动画与飞行姿态；键盘 / 鼠标 / 触屏操作与 three.js 版一致，通过页面模板里的 JS 桥接把输入以 `SendMessage` 送入 Unity（不依赖 InputSystem 的焦点与指针锁定状态）。
+
+- `unity/` 目录即 Unity WebGL 构建产物（gzip 压缩，数据包约 78 MB，首次加载需下载约 87 MB）
+- 场景与角色沿用同一套校园 / 教室 / 角色素材（FBX + PBR 贴图），经 Unity 批处理脚本导入、合并网格、生成碰撞体与材质
+
 ## 操作
 
 | 场景 | 按键 | 作用 |

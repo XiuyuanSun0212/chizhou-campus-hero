@@ -1,0 +1,50 @@
+{
+ "印刷 · nameplate": {
+  "file": "00_印刷_nameplate.png"
+ },
+ "印刷 · address": {
+  "file": "01_印刷_address.png"
+ },
+ "印刷 · board": {
+  "file": "02_印刷_board.png"
+ },
+ "印刷 · lane3": {
+  "file": "03_印刷_lane3.png"
+ },
+ "印刷 · lane2": {
+  "file": "04_印刷_lane2.png"
+ },
+ "印刷 · lane1": {
+  "file": "05_印刷_lane1.png"
+ },
+ "印刷 · horn": {
+  "file": "06_印刷_horn.png"
+ },
+ "印刷 · speed": {
+  "file": "07_印刷_speed.png"
+ },
+ "印刷 · notice": {
+  "file": "12_印刷_notice.png"
+ },
+ "庭院 · 题刻红漆": {
+  "file": "13_庭院_题刻红漆.png"
+ },
+ "贴图 · chalk": {
+  "file": "15_贴图_chalk.png"
+ },
+ "贴图 · lesson": {
+  "file": "16_贴图_lesson.png"
+ },
+ "贴图 · banner": {
+  "file": "17_贴图_banner.png"
+ },
+ "贴图 · clock": {
+  "file": "18_贴图_clock.png"
+ },
+ "贴图 · door-plaque": {
+  "file": "19_贴图_door_plaque.png"
+ },
+ "贴图 · notice": {
+  "file": "20_贴图_notice.png"
+ }
+}
